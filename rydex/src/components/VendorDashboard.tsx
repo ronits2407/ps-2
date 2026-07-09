@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
-import PartnerEarningsChart from "./PartnerEarningChart";
+import AdvancedVendorAnalytics from "./AdvancedVendorAnalytics";
 
 /* ================= TYPES ================= */
 
@@ -327,7 +327,7 @@ const activeStep = getActiveStep();
         </div>
 
         {renderStatus()}
-        <PartnerEarningsChart/>
+        <AdvancedVendorAnalytics/>
       </div>
 
       <PricingModal
