@@ -1,0 +1,5 @@
+node_modules/
+rydex/.next/
+socketServer/node_modules/
+rydex/node_modules/
+.git/
