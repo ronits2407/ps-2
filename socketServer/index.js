@@ -23,6 +23,10 @@ const io=new Server(server,{
 
 
 
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok", uptime: process.uptime() });
+});
+
 app.post("/emit", async (req, res) => {
   const { userId, event, data } = req.body;
 
