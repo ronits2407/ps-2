@@ -3,6 +3,7 @@ import http from "http"
 import dotenv from "dotenv"
 import { Server } from "socket.io"
 import axios from "axios"
+import morgan from "morgan"
 
 dotenv.config()
 
@@ -11,6 +12,7 @@ import User from "./models/user.models.js"
 
 await mongoose.connect(process.env.MONGODB_URL)
 const app=express()
+app.use(morgan("dev"))
 app.use(express.json())
 const server=http.createServer(app)
 const port=process.env.PORT || 5000
