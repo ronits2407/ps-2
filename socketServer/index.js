@@ -3,7 +3,7 @@ import http from "http"
 import dotenv from "dotenv"
 import { Server } from "socket.io"
 import axios from "axios"
-
+import cors from "cors"
 dotenv.config()
 
 import mongoose from "mongoose"
@@ -11,6 +11,7 @@ import User from "./models/user.models.js"
 
 await mongoose.connect(process.env.MONGODB_URL)
 const app=express()
+app.use(cors({ origin: process.env.NEXT_BASE_URL }))
 app.use(express.json())
 const server=http.createServer(app)
 const port=process.env.PORT || 5000
