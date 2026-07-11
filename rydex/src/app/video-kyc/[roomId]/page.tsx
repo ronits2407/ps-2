@@ -166,24 +166,26 @@ const handleReject = async () => {
     setLoading(true);
 
     try {
-      const appID = Number(process.env.NEXT_PUBLIC_ZEGO_APP_ID);
-      const serverSecret =
-        process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET;
+      const res = await axios.post("/api/zego/token", { roomId });
+      const { token } = res.data;
 
+      if (!token) {
+        throw new Error("Token generation failed on the server");
+      }
+
+      const appID = Number(process.env.NEXT_PUBLIC_ZEGO_APP_ID);
       const displayName = isAdmin
         ? "Admin"
         : `${userData?.name} (${userData?.email})`;
-
       const userId = userData?._id.toString()!;
 
-      const kitToken =
-        ZegoUIKitPrebuilt.generateKitTokenForTest(
-          appID,
-          serverSecret!,
-          roomId,
-          userId,
-          displayName
-        );
+      const kitToken = ZegoUIKitPrebuilt.generateKitTokenForProduction(
+        appID,
+        token,
+        roomId,
+        userId,
+        displayName
+      );
 
       const zp = ZegoUIKitPrebuilt.create(kitToken);
       zpRef.current = zp;

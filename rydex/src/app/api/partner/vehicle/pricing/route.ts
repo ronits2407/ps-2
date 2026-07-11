@@ -46,19 +46,30 @@ export async function POST(req: NextRequest) {
       updated = true;
     }
 
+    const validateFare = (val: any) => {
+      const num = Number(val);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    };
+
     /* ---------- PRICING UPDATE ---------- */
     if (baseFare !== null) {
-      vehicle.baseFare = Number(baseFare);
+      const val = validateFare(baseFare);
+      if (val === null) return NextResponse.json({ message: "Invalid baseFare" }, { status: 400 });
+      vehicle.baseFare = val;
       updated = true;
     }
 
     if (pricePerKm !== null) {
-      vehicle.pricePerKm = Number(pricePerKm);
+      const val = validateFare(pricePerKm);
+      if (val === null) return NextResponse.json({ message: "Invalid pricePerKm" }, { status: 400 });
+      vehicle.pricePerKm = val;
       updated = true;
     }
 
     if (waitingCharge !== null) {
-      vehicle.waitingCharge = Number(waitingCharge);
+      const val = validateFare(waitingCharge);
+      if (val === null) return NextResponse.json({ message: "Invalid waitingCharge" }, { status: 400 });
+      vehicle.waitingCharge = val;
       updated = true;
     }
 

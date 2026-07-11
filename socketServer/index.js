@@ -8,10 +8,22 @@ dotenv.config()
 
 import mongoose from "mongoose"
 import User from "./models/user.models.js"
+import cors from "cors"
+import morgan from "morgan"
 
 await mongoose.connect(process.env.MONGODB_URL)
 const app=express()
+app.use(cors())
+app.use(morgan("dev"))
 app.use(express.json())
+
+import rateLimit from "express-rate-limit"
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { success: false, error: "Too many requests" }
+})
+app.use(apiLimiter)
 const server=http.createServer(app)
 const port=process.env.PORT || 5000
 
@@ -55,13 +67,29 @@ io.on("connection", (socket) => {
 
 // server.js — sab jagah ek hi format rakho
 
-socket.on("join-booking", (bookingId) => {
-  console.log("joining room:", `booking-${bookingId}`);
-  socket.join(`booking-${bookingId}`);  // ← prefix add karo
+socket.on("join-booking", async (bookingId) => {
+  if (!socket.userId || !bookingId) return;
+  try {
+    const booking = await mongoose.connection.db.collection('bookings').findOne({ _id: new mongoose.Types.ObjectId(bookingId) });
+    if (!booking) return;
+    
+    if (booking.userId?.toString() === socket.userId || booking.partnerId?.toString() === socket.userId) {
+      console.log("joining room:", `booking-${bookingId}`);
+      socket.join(`booking-${bookingId}`);
+    }
+  } catch (err) {
+    console.error("join-booking error:", err);
+  }
 });
 
 socket.on("driver-location-update", (data) => {
-  io.to(`booking-${data.bookingId}`)   // ✅ already sahi
+  const now = Date.now();
+  if (socket.lastDriverLocUpdate && now - socket.lastDriverLocUpdate < 1000) return;
+  socket.lastDriverLocUpdate = now;
+
+  if (!data?.bookingId || !socket.rooms.has(`booking-${data.bookingId}`)) return;
+  
+  io.to(`booking-${data.bookingId}`)
     .emit("driver-location", {
       latitude: data.latitude,
       longitude: data.longitude,
@@ -70,12 +98,17 @@ socket.on("driver-location-update", (data) => {
 });
 
 socket.on("chat-message", (msg) => {
-  console.log("chat to room:", `booking-${msg.rideId}`);
-  io.to(`booking-${msg.rideId}`).emit("chat-message", msg);  // ← prefix add karo
+  if (!msg?.rideId || !socket.rooms.has(`booking-${msg.rideId}`)) return;
+  
+  io.to(`booking-${msg.rideId}`).emit("chat-message", msg);
 });
 
   socket.on("update-location", async ({ latitude, longitude }) => {
     if (!socket.userId) return
+    const now = Date.now();
+    if (socket.lastUpdateLoc && now - socket.lastUpdateLoc < 1000) return;
+    socket.lastUpdateLoc = now;
+    
     try {
       await User.findByIdAndUpdate(socket.userId, {
         location: {
